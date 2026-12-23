@@ -17,7 +17,7 @@ const variants = [
 ];
 for (const [name, msg] of variants) {
   try {
-    const r = await tx.signAndBroadcast([msg]);
+    const r = await tx.signAndBroadcast([msg], 'auto');
     console.log(name, 'BROADCAST', JSON.stringify(r).slice(0, 500));
     if (r && (r.code === 0 || r.code === undefined)) { console.log('ACCEPTED-STOP', name); break; }
   } catch (e) { console.log(name, 'ERR', String(e.message || e).slice(0, 500)); }
