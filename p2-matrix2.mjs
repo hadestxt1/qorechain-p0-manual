@@ -1,7 +1,7 @@
 // Matriks EVM authorisation window: A/B akun sendiri, testnet saja.
 // Serangan harus ditolak; satu saja receipt sukses = berhenti.
 import fs from 'node:fs';
-import { createClient, deriveUnifiedAccount, directSignerFromPrivateKey, fetchEvmWindow, openEvmWindowMsg, closeEvmWindowMsg, } from '@qorechain/sdk';
+import { EthNativeSigner, createClient, deriveNativeAccount, derivePqcCanonical, deriveUnifiedAccount, directSignerFromPrivateKey, fetchEvmWindow, openEvmWindowMsg, closeEvmWindowMsg } from '@qorechain/sdk';
 import { privateKeyToAccount } from 'viem/accounts';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -22,10 +22,28 @@ const evmA = uniA.evm;
 const evmB = uniB.evm;
 const keyA = privateKeyToAccount(uniA.privateKey);
 const keyB = privateKeyToAccount(uniB.privateKey);
-const privA = Uint8Array.from(Buffer.from(uniA.privateKey.slice(2), 'hex'));
-const privB = Uint8Array.from(Buffer.from(uniB.privateKey.slice(2), 'hex'));
-const txA = await client.connectTx(await directSignerFromPrivateKey(privA, 'qor'), { pqcKeypair: uniA.pqc });
-const txB = await client.connectTx(await directSignerFromPrivateKey(privB, 'qor'), { pqcKeypair: uniB.pqc });
+const nativeA = await deriveNativeAccount(creds.C.mnemonic);
+const transportTx = await client.connectTx(await directSignerFromPrivateKey(nativeA.privateKey, 'qor'),
+  { pqcKeypair: derivePqcCanonical(nativeA.address, creds.C.mnemonic) });
+const transport = transportTx.client;
+async function accountSeq(address) {
+  const r = await (await fetch(`${rest}/cosmos/auth/v1beta1/accounts/${address}`)).json();
+  const a = r.account?.base_account || r.account;
+  return { accountNumber: BigInt(a.account_number), sequence: BigInt(a.sequence) };
+}
+function makeTx(uni) {
+  const signer = new EthNativeSigner(uni, { rest });
+  return { signAndBroadcast: async msgs => {
+    const seq = await accountSeq(uni.cosmos);
+    const r = await signer.signAndBroadcast(transport, {
+      chainId: client.network.chainId, ...seq, messages: msgs,
+      fee: { amount: [{ denom: 'uqor', amount: '200000' }], gas: '1000000' } });
+    if (r.code !== 0) throw new Error('code ' + r.code + ' ' + (r.rawLog || '').slice(0, 400));
+    return r;
+  } };
+}
+const txA = makeTx(uniA);
+const txB = makeTx(uniB);
 console.log('A', acctA.address, evmA);
 console.log('B', acctB.address, evmB);
 
