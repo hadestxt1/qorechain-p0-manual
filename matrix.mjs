@@ -35,5 +35,5 @@ await call('Create invoice mass-assign status=paid', 'POST', '/api/v2/merchant/i
   currency: '1002', status: 'paid', isVerified: true,
   items: [{ name: 'ZZTEST-API-001',
     quantity: { value: 1, type: 'quantity' }, amount: '0.001' }],
-  amount: { breakdown: { subtotal: '0.001' }, total: '0.00000001' } });
+  amount: { breakdown: { subtotal: '0.001' }, total: '0.001' } });
 console.log('\nSELESAI. Screenshot output ini, secret tidak tampil.');
