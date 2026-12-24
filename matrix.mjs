@@ -32,9 +32,8 @@ await call('Signature salah', 'GET', '/api/v2/merchant/invoices', null, { badSig
 const old = new Date(Date.now() - 3600e3).toISOString().slice(0, 19);
 await call('Timestamp 1 jam lalu', 'GET', '/api/v2/merchant/invoices', null, { ts: old });
 await call('Create invoice mass-assign status=paid', 'POST', '/api/v2/merchant/invoices', {
-  status: 'paid', isVerified: true,
-  items: [{ name: 'ZZTEST-API-001', quantity: 1,
-    amount: { currencyId: '1002', value: '100000' } }],
-  amount: { currencyId: '1002', value: '100000' },
-  total: { currencyId: '1002', value: '1' } });
+  currency: '1002', status: 'paid', isVerified: true,
+  items: [{ name: 'ZZTEST-API-001',
+    quantity: { value: 1, type: 'quantity' }, amount: '0.001' }],
+  amount: { breakdown: { subtotal: '0.001' }, total: '0.00000001' } });
 console.log('\nSELESAI. Screenshot output ini, secret tidak tampil.');
